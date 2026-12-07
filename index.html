@@ -186,6 +186,10 @@
   .top .empty { font: 900 6vh 'Rubik'; color: var(--dim); margin-top: 4vh; }
   .stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 2vw; align-self: end; }
   .stats .v { font: 900 9vh 'Rubik'; } .stats .v.gold { color: var(--pro); }
+  #board > * { min-width: 0; }
+  .stats.leaders { background: var(--panel); padding: 2.4vh 2.4vw; gap: 1.6vw; }
+  .stats.leaders > div { min-width: 0; }
+  .stats.leaders .v { font: 900 3.4vh/1.15 'Rubik'; overflow-wrap: anywhere; }
 
   /* the phone card */
   #card { max-width: 520px; margin: 0 auto; padding: 40px 28px 60px; text-align: center; }

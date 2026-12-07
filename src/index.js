@@ -24,8 +24,8 @@ function board() {
         ${last ? `<div class="k" style="margin-top:3vh">LAST PLAYER</div><div class="v">${esc(last.name)} · ${last.score.toLocaleString('en-US')}</div>` : ''}</section>
       <section class="top"><div class="k">TODAY'S TOP 10</div>${top.length ? top.map((x, i) => `
         <div class="row ${i === 0 ? 'lead' : ''}"><span class="r">${i + 1}</span><span class="p">${esc(x.name)}  ${x.score.toLocaleString('en-US')}</span><span class="c">${x.avg || '-'} MS</span><span class="b">${x.acc}% ACCURACY · ${x.heads} HEADSHOTS</span></div>`).join('') : '<div class="empty">BE THE FIRST TODAY</div>'}</section>
-      <div class="stats">${Object.entries(leaders).map(([k, x]) => `
-        <div><div class="k">${MODES[k]?.name || k.toUpperCase()}</div><div class="v">${x ? `${esc(x.name)} · ${x.score.toLocaleString('en-US')}` : '-'}</div></div>`).join('')}</div>`
+      <div class="stats leaders">${Object.entries(leaders).map(([k, x]) => `
+        <div><div class="k">${MODES[k]?.name || k.toUpperCase()}</div><div class="v">${x ? `${esc(x.name)}<br>${x.score.toLocaleString('en-US')}` : '-'}</div></div>`).join('')}</div>`
   }
   draw()
   if ('BroadcastChannel' in window) new BroadcastChannel('peek').addEventListener('message', draw)
