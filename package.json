@@ -1,0 +1,23 @@
+{
+  "name": "peek",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "description": "First-person corner-peek reaction drill for an esports booth.",
+  "scripts": {
+    "build": "node tools/build.mjs",
+    "test": "node --test tests/",
+    "test:e2e": "node tests/e2e/play.mjs"
+  },
+  "license": "MIT",
+  "dependencies": {
+    "@fontsource/rubik": "^5.3.1",
+    "gsap": "^3.13.0",
+    "qrcode-generator": "^2.0.4",
+    "three": "^0.187.0"
+  },
+  "devDependencies": {
+    "esbuild": "^0.25.12",
+    "playwright": "^1.65.2"
+  }
+}
