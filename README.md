@@ -10,6 +10,7 @@ rounds; the booth launcher there opens both.
 
 - Play: https://pythonhack000.github.io/peek/
 - Second screen: https://pythonhack000.github.io/peek/?board
+- Video: https://youtu.be/HxJUYU3p6Qw
 
 ## How it plays
 
