@@ -15,3 +15,16 @@ export function pointsFor(reactionMs, headshot, combo) {
 export function peekTiming(distanceM) {
   return { slide: PEEK_SLIDE_MS + distanceM * SLIDE_PER_METRE_MS, holdScale: 1 + Math.max(0, distanceM - FAR_FROM_M) * FAR_HOLD_PER_M }
 }
+
+// Mean, best time, and population standard deviation for reaction times in milliseconds.
+export function reactionStats(reactions) {
+  if (!reactions || !reactions.length) return { avg: 0, best: 0, spread: 0 }
+  const n = reactions.length
+  const mean = reactions.reduce((a, b) => a + b, 0) / n
+  const variance = reactions.reduce((acc, x) => acc + (x - mean) ** 2, 0) / n
+  return {
+    avg: Math.round(mean),
+    best: Math.min(...reactions),
+    spread: Math.round(Math.sqrt(variance)),
+  }
+}

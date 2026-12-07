@@ -1,6 +1,6 @@
 // Peek: hold the angle, soldiers peek from cover, click them before they shoot you.
 // Three maps, three modes, health, visible bullets and a first-person rifle.
-import { pointsFor, peekTiming } from './scoring.js'
+import { pointsFor, peekTiming, reactionStats } from './scoring.js'
 import { arcadeHome, goArcade } from './arcade.js'
 import * as THREE from 'three'
 import qrcode from 'qrcode-generator'
@@ -171,7 +171,8 @@ export async function startPeek(robotBase64) {
 
   function finish(now) {
     phase = 'end'; phaseAt = now; clearEnemies(); show('pHud', false); show('pDown', false)
-    const avg = run.reactions.length ? Math.round(run.reactions.reduce((a, b) => a + b, 0) / run.reactions.length) : 0
+    const stats = reactionStats(run.reactions)
+    const avg = stats.avg
     const acc = run.shots ? Math.round((100 * run.hits) / run.shots) : 0
     run.avg = avg; run.acc = acc
     const day = read(DAY_KEY(), []).filter((x) => (x.mode ?? 'classic') === modeKey)
@@ -179,7 +180,7 @@ export async function startPeek(robotBase64) {
     const faster = day.length >= 5 && avg ? Math.round((100 * day.filter((x) => x.avg > avg).length) / day.length) : null
     $('eTitle').textContent = `${MODES[modeKey].name} · ${MAPS[mapKey].name}`
     $('eScore').dataset.v = 0; countUp($('eScore'), run.score, 1400)
-    $('eStats').innerHTML = `<div><b>${avg || '-'}</b><span>MS AVERAGE</span></div><div><b>${acc}%</b><span>ACCURACY</span></div><div><b>${run.heads}</b><span>HEADSHOTS</span></div><div><b>${run.kills}</b><span>KILLS</span></div><div><b>${run.deaths}</b><span>DEATHS</span></div>`
+    $('eStats').innerHTML = `<div><b>${avg || '-'}</b><span>MS AVERAGE</span></div><div><b>${stats.best || '-'}</b><span>BEST</span></div><div><b>${run.reactions.length ? `±${stats.spread}` : '-'}</b><span>SPREAD</span></div><div><b>${acc}%</b><span>ACCURACY</span></div><div><b>${run.heads}</b><span>HEADSHOTS</span></div><div><b>${run.kills}</b><span>KILLS</span></div><div><b>${run.deaths}</b><span>DEATHS</span></div>`
     $('eRank').textContent = `${rank}${['ST', 'ND', 'RD'][rank - 1] || 'TH'} TODAY IN ${MODES[modeKey].name}${faster !== null ? `   ·   FASTER THAN ${faster}% OF TODAY'S PLAYERS` : ''}`
     $('ePro').innerHTML = run.pro ? 'THIS IS THE PRO RUN' : pro ? (avg && avg < pro.avg ? `YOU OUT-REACTED <b>${pro.name}</b> BY ${pro.avg - avg} MS` : `<b>${pro.name}</b> IS ${avg ? avg - pro.avg : '-'} MS FASTER`) : ''
     $('slots').textContent = '_ _ _'
