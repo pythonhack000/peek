@@ -49,6 +49,12 @@ npm run test:e2e       # plays every map and mode in Chromium and checks walls s
 `dist/index.html` runs straight from the disk with no server and no internet. Open
 `dist/index.html?board` on a second screen.
 
+## How it was built
+
+Claude Code wrote the game; Junie (JetBrains' coding agent) added the reaction breakdown and the per-mode
+leaders through `tools/run-task.sh`, which gates every Junie task on the tests and the build. Details:
+[AI_SHOWCASE.md](AI_SHOWCASE.md).
+
 ## Credits and licence
 
 Code: MIT. Assets and fonts: see [CREDITS.md](CREDITS.md). No game assets, maps or names from any
