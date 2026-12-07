@@ -2,6 +2,8 @@
 import { startPeek } from './peek.js'
 import { decodeCard } from './store.js'
 import { setMusic } from './audio.js'
+import { leadersByMode } from './board.js'
+import { MODES } from './peek-maps.js'
 
 const q = new URLSearchParams(location.search)
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c])
@@ -14,13 +16,16 @@ function board() {
     const top = [...day].sort((a, b) => b.score - a.score).slice(0, 10)
     const fastest = [...day].filter((x) => x.avg).sort((a, b) => a.avg - b.avg)[0]
     const last = day[day.length - 1]
+    const leaders = leadersByMode(day)
     document.getElementById('board').innerHTML = `
       <header><div class="brand">CLOUD9<em>×</em>JETBRAINS</div><div class="title">PEEK</div><div class="date">${d.toDateString().toUpperCase()}</div></header>
       <section class="pro-panel">${pro ? `<div class="k">BEAT THE PRO</div><div class="name">${esc(pro.name)}</div><div class="v">${pro.avg} <small>MS</small></div><div class="s">${pro.score.toLocaleString('en-US')} POINTS</div>` : '<div class="k">NO PRO TIME YET</div>'}
         ${fastest ? `<div class="k" style="margin-top:3vh">FASTEST HANDS TODAY</div><div class="v">${esc(fastest.name)} · ${fastest.avg} <small>MS</small></div>` : ''}
         ${last ? `<div class="k" style="margin-top:3vh">LAST PLAYER</div><div class="v">${esc(last.name)} · ${last.score.toLocaleString('en-US')}</div>` : ''}</section>
       <section class="top"><div class="k">TODAY'S TOP 10</div>${top.length ? top.map((x, i) => `
-        <div class="row ${i === 0 ? 'lead' : ''}"><span class="r">${i + 1}</span><span class="p">${esc(x.name)}  ${x.score.toLocaleString('en-US')}</span><span class="c">${x.avg || '-'} MS</span><span class="b">${x.acc}% ACCURACY · ${x.heads} HEADSHOTS</span></div>`).join('') : '<div class="empty">BE THE FIRST TODAY</div>'}</section>`
+        <div class="row ${i === 0 ? 'lead' : ''}"><span class="r">${i + 1}</span><span class="p">${esc(x.name)}  ${x.score.toLocaleString('en-US')}</span><span class="c">${x.avg || '-'} MS</span><span class="b">${x.acc}% ACCURACY · ${x.heads} HEADSHOTS</span></div>`).join('') : '<div class="empty">BE THE FIRST TODAY</div>'}</section>
+      <div class="stats">${Object.entries(leaders).map(([k, x]) => `
+        <div><div class="k">${MODES[k]?.name || k.toUpperCase()}</div><div class="v">${x ? `${esc(x.name)} · ${x.score.toLocaleString('en-US')}` : '-'}</div></div>`).join('')}</div>`
   }
   draw()
   if ('BroadcastChannel' in window) new BroadcastChannel('peek').addEventListener('message', draw)
