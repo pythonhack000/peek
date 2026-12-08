@@ -1,6 +1,6 @@
 // Peek: hold the angle, soldiers peek from cover, click them before they shoot you.
 // Three maps, three modes, health, visible bullets and a first-person rifle.
-import { pointsFor, peekTiming, reactionStats } from './scoring.js'
+import { pointsFor, peekTiming, reactionStats, todayPlacement } from './scoring.js'
 import { arcadeHome, goArcade } from './arcade.js'
 import * as THREE from 'three'
 import qrcode from 'qrcode-generator'
@@ -176,12 +176,11 @@ export async function startPeek(robotBase64) {
     const acc = run.shots ? Math.round((100 * run.hits) / run.shots) : 0
     run.avg = avg; run.acc = acc
     const day = read(DAY_KEY(), []).filter((x) => (x.mode ?? 'classic') === modeKey)
-    const rank = 1 + day.filter((x) => x.score > run.score).length
-    const faster = day.length >= 5 && avg ? Math.round((100 * day.filter((x) => x.avg > avg).length) / day.length) : null
+    const { ordinal, fasterPct } = todayPlacement(run.score, avg, day)
     $('eTitle').textContent = `${MODES[modeKey].name} · ${MAPS[mapKey].name}`
     $('eScore').dataset.v = 0; countUp($('eScore'), run.score, 1400)
     $('eStats').innerHTML = `<div><b>${avg || '-'}</b><span>MS AVERAGE</span></div><div><b>${stats.best || '-'}</b><span>BEST</span></div><div><b>${run.reactions.length ? `±${stats.spread}` : '-'}</b><span>SPREAD</span></div><div><b>${acc}%</b><span>ACCURACY</span></div><div><b>${run.heads}</b><span>HEADSHOTS</span></div><div><b>${run.kills}</b><span>KILLS</span></div><div><b>${run.deaths}</b><span>DEATHS</span></div>`
-    $('eRank').textContent = `${rank}${['ST', 'ND', 'RD'][rank - 1] || 'TH'} TODAY IN ${MODES[modeKey].name}${faster !== null ? `   ·   FASTER THAN ${faster}% OF TODAY'S PLAYERS` : ''}`
+    $('eRank').textContent = `${ordinal} TODAY IN ${MODES[modeKey].name}${fasterPct !== null ? `   ·   FASTER THAN ${fasterPct}% OF TODAY'S PLAYERS` : ''}`
     $('ePro').innerHTML = run.pro ? 'THIS IS THE PRO RUN' : pro ? (avg && avg < pro.avg ? `YOU OUT-REACTED <b>${pro.name}</b> BY ${pro.avg - avg} MS` : `<b>${pro.name}</b> IS ${avg ? avg - pro.avg : '-'} MS FASTER`) : ''
     $('slots').textContent = '_ _ _'
     const qr = qrcode(0, 'M'); qr.addData(`${CARD_URL}?card=${encodeCard({ s: run.score, a: avg, c: acc, h: run.heads, k: run.kills, m: MODES[modeKey].name, d: new Date().toISOString().slice(0, 10) })}`); qr.make()

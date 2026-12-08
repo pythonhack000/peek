@@ -28,3 +28,13 @@ export function reactionStats(reactions) {
     spread: Math.round(Math.sqrt(variance)),
   }
 }
+
+// Placement of a run against earlier runs: 1-based rank, English ordinal, and share out-reacted.
+export function todayPlacement(score, avg, day = []) {
+  const rank = 1 + day.filter((x) => x.score > score).length
+  const mod100 = rank % 100, mod10 = rank % 10
+  const suffix = mod100 >= 11 && mod100 <= 13 ? 'TH' : mod10 === 1 ? 'ST' : mod10 === 2 ? 'ND' : mod10 === 3 ? 'RD' : 'TH'
+  const ordinal = `${rank}${suffix}`
+  const fasterPct = day.length >= 5 && avg ? Math.round((100 * day.filter((x) => x.avg > avg).length) / day.length) : null
+  return { rank, ordinal, fasterPct }
+}
