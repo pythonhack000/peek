@@ -65,7 +65,17 @@ async function wallTest(mapKey) {
 }
 
 try {
-  await page.goto(FILE); await page.waitForTimeout(3000); await snap(page, '00_menu')
+  await page.goto(`${FILE}?demo=1500`)
+  await page.waitForFunction(() => !document.getElementById('pDemo').classList.contains('hidden'), null, { timeout: 10000 })
+  await page.waitForTimeout(6000)
+  const demoScore = parseInt((await text('pScore')).replace(/,/g, ''), 10)
+  if (demoScore <= 0) throw new Error('demo bot fired no scoring shots within 6 seconds')
+  await page.keyboard.press('Space')
+  await page.waitForTimeout(500)
+  if (!(await visible('pAttract'))) throw new Error('menu was not visible after pressing a key during demo')
+  if (await visible('pDemo')) throw new Error('pDemo was not hidden after returning to menu')
+
+  await page.goto(`${FILE}?demo=0`); await page.waitForTimeout(3000); await snap(page, '00_menu')
   const classic = await play('q', '1', (s) => (s > 12 && s < 22 ? 'idle' : 'aim'), 'range_classic')
   if (!classic.died) throw new Error('standing still never got the player killed')
   const onetap = await play('w', '2', (s) => (s < 10 ? 'body' : 'aim'), 'rooftop_onetap')

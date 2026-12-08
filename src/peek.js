@@ -2,6 +2,7 @@
 // Three maps, three modes, health, visible bullets and a first-person rifle.
 import { pointsFor, peekTiming, reactionStats, todayPlacement } from './scoring.js'
 import { arcadeHome, goArcade } from './arcade.js'
+import { demoStep } from './demo.js'
 import * as THREE from 'three'
 import qrcode from 'qrcode-generator'
 import { makeStage, loadRobot, makeAgent, animate, COL, AGENT_HEIGHT } from './stage.js'
@@ -20,6 +21,8 @@ const ONETAP_HOLD = 1.35                            // one tap gives a little lo
 const DAMAGE_MIN = 18, DAMAGE_MAX = 34
 const DEATH_PENALTY = 300, RESPAWN_MS = 2000
 const PLAYER_BULLET_S = 0.06, ENEMY_BULLET_S = 0.16
+const DEMO_MS = 20000
+const IDLE_DEMO_MS = (() => { const p = new URLSearchParams(location.search).get('demo'); return p !== null ? Number(p) : 20000 })()
 const CARD_URL = 'https://pythonhack000.github.io/peek/'
 const DAY_KEY = () => { const d = new Date(); return `peek.day.${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}` }
 const PRO_KEY = 'peek.pro'
@@ -41,9 +44,11 @@ export async function startPeek(robotBase64) {
   const gun = makeViewGun(); camera.add(gun)
 
   const ray = new THREE.Raycaster(), mouse = new THREE.Vector2()
-  let phase = 'attract', phaseAt = performance.now(), last = 0
+  let phase = 'attract', phaseAt = performance.now(), last = 0, lastInputAt = performance.now()
   let enemies = [], bullets = [], nextPeekAt = 0, run = null, pro = read(PRO_KEY, null), arming = false
   let mapKey = 'range', modeKey = 'classic', recoil = 0
+  let savedModeKey = 'classic', savedMapKey = 'range'
+  let botState = { aim: [0, 0.05], seenAt: null, lastShotAt: -Infinity }
   const cross = $('cross')
 
   function loadMap(key) { world.clear(); mapKey = key; MAPS[key].build(world) }
@@ -56,20 +61,38 @@ export async function startPeek(robotBase64) {
     $('pProLine').innerHTML = pro ? `BEAT THE PRO: <b>${pro.name}</b> · ${pro.avg} MS AVERAGE · ${MODES[pro.mode]?.name ?? ''} ${MAPS[pro.map]?.name ?? ''}` : 'NO PRO TIME YET. OPERATOR: CTRL+SHIFT+P'
   }
   document.addEventListener('click', (e) => {
+    lastInputAt = performance.now()
     const b = e.target.closest('.opt'); if (!b || phase !== 'attract') return
     if (b.dataset.mode) modeKey = b.dataset.mode
     if (b.dataset.map) loadMap(b.dataset.map)
     sfx.vote(true); renderMenu()
   })
-  $('go').addEventListener('click', (e) => { e.stopPropagation(); unlock(); if (phase === 'attract') { phase = 'wiping'; cloudWipe(countdown) } })
+  $('go').addEventListener('click', (e) => { lastInputAt = performance.now(); e.stopPropagation(); unlock(); if (phase === 'attract') { phase = 'wiping'; cloudWipe(countdown) } })
 
-  addEventListener('mousemove', (e) => { cross.style.transform = `translate(${e.clientX}px, ${e.clientY}px)`; mouse.set((e.clientX / innerWidth) * 2 - 1, -(e.clientY / innerHeight) * 2 + 1) })
-  addEventListener('mousedown', (e) => { unlock(); if (e.target.closest('#menuBtn')) return; if (phase === 'play' && !run.down) shoot() })
+  addEventListener('mousemove', (e) => {
+    lastInputAt = performance.now()
+    if (phase === 'demo') { endDemo(); return }
+    cross.style.transform = `translate(${e.clientX}px, ${e.clientY}px)`
+    mouse.set((e.clientX / innerWidth) * 2 - 1, -(e.clientY / innerHeight) * 2 + 1)
+  })
+  addEventListener('mousedown', (e) => {
+    lastInputAt = performance.now()
+    unlock()
+    if (phase === 'demo') { endDemo(); return }
+    if (e.target.closest('#menuBtn')) return
+    if (phase === 'play' && !run.down) shoot()
+  })
   // back to the menu from anywhere; a run left early is not saved
-  function toMenu() { if (phase === 'attract' || phase === 'wiping') return; phase = 'wiping'; clearEnemies(); show('pDown', false); show('pCount', false); cloudWipe(attract) }
+  function toMenu() {
+    if (phase === 'attract' || phase === 'wiping') return
+    if (phase === 'demo') { endDemo(); return }
+    phase = 'wiping'; clearEnemies(); show('pDown', false); show('pCount', false); cloudWipe(attract)
+  }
   $('menuBtn').addEventListener('click', (e) => { e.stopPropagation(); toMenu() })
   addEventListener('keydown', (e) => {
+    lastInputAt = performance.now()
     unlock()
+    if (phase === 'demo') { endDemo(); return }
     const k = e.key.toLowerCase()
     if (k === 'escape') { toMenu(); return }
     if (k === 'tab' && phase === 'attract') { e.preventDefault(); goArcade(); return }
@@ -89,8 +112,32 @@ export async function startPeek(robotBase64) {
   })
 
   function attract() {
-    phase = 'attract'; phaseAt = performance.now(); clearEnemies(); document.body.classList.remove('playing'); show('menuBtn', false); show('arcadeHint', Boolean(arcadeHome()))
-    show('pAttract', true); show('pHud', false); show('pEnd', false); renderMenu(); setMood('calm')
+    phase = 'attract'; phaseAt = performance.now(); lastInputAt = performance.now(); clearEnemies(); document.body.classList.remove('playing'); show('menuBtn', false); show('arcadeHint', Boolean(arcadeHome()))
+    show('pAttract', true); show('pHud', false); show('pEnd', false); show('pDemo', false); renderMenu(); setMood('calm')
+  }
+  function startDemo(now) {
+    savedModeKey = modeKey
+    savedMapKey = mapKey
+    modeKey = 'classic'
+    const keys = Object.keys(MAPS)
+    const demoMap = keys[(Math.random() * keys.length) | 0]
+    loadMap(demoMap)
+    phase = 'demo'; phaseAt = now; nextPeekAt = now + 700
+    botState = { aim: [0, 0.05], seenAt: null, lastShotAt: -Infinity }
+    mouse.set(0, 0.05)
+    run = { score: 0, kills: 0, heads: 0, shots: 0, hits: 0, deaths: 0, combo: 0, best: 0, reactions: [], name: 'BOT', pro: false, hp: 100, down: false, mode: 'classic', map: demoMap }
+    document.body.classList.add('playing')
+    show('pAttract', false); show('pHud', true); show('pDemo', true); show('menuBtn', false); show('pCount', false); show('pDown', false); show('pEnd', false)
+    $('pMode').textContent = `${MODES.classic.name} · ${MAPS[demoMap].name}`
+    setMood('drive')
+  }
+  function endDemo() {
+    if (phase !== 'demo') return
+    show('pDemo', false)
+    modeKey = savedModeKey
+    loadMap(savedMapKey)
+    lastInputAt = performance.now()
+    attract()
   }
   function countdown() {
     document.body.classList.add('playing')
@@ -163,6 +210,7 @@ export async function startPeek(robotBase64) {
     shake(1.6); pop(`-${dmg} HP`, 'miss')
     if (run.hp > 0) return
     run.deaths++
+    if (phase === 'demo') return endDemo()
     if (modeKey === 'survival') return finish(now)
     run.down = true; run.score = Math.max(0, run.score - DEATH_PENALTY); show('pDown', true)
     setTimeout(() => { if (run && phase === 'play') { run.down = false; run.hp = 100; show('pDown', false) } }, RESPAWN_MS)
@@ -199,6 +247,9 @@ export async function startPeek(robotBase64) {
   function frame(now) {
     const dt = Math.min(0.05, (now - (last || now)) / 1000); last = now
     const mode = MODES[modeKey]
+    if (phase === 'attract' && IDLE_DEMO_MS > 0 && !arming && now - lastInputAt >= IDLE_DEMO_MS) {
+      startDemo(now)
+    }
     if (phase === 'count') {
       const left = Math.ceil((COUNTDOWN_MS - (now - phaseAt)) / 1000)
       if ($('pCount').textContent !== String(left)) { $('pCount').textContent = left > 0 ? left : 'GO'; if (left > 0) sfx.tick() }
@@ -216,6 +267,29 @@ export async function startPeek(robotBase64) {
       $('pCombo').textContent = run.combo > 1 ? `x${run.combo} STREAK` : ''
       if (elapsed >= mode.time) finish(now)
     }
+    if (phase === 'demo') {
+      const elapsed = now - phaseAt
+      if (elapsed >= DEMO_MS) { endDemo(); return }
+      const k = Math.min(1, elapsed / DEMO_MS)
+      const live = enemies.filter((e) => e.state !== 'dead' && e.state !== 'gone')
+      if (!run.down && now >= nextPeekAt && live.length < (k > DOUBLE_FROM && Math.random() < 0.4 ? 2 : 1)) { spawn(now, k); nextPeekAt = now + lerp(GAP_START_MS, GAP_END_MS, k) * (0.7 + Math.random() * 0.6) }
+      $('pTime').textContent = Math.max(0, Math.ceil((DEMO_MS - elapsed) / 1000))
+      $('pTimeBar').style.width = `${100 * (1 - k)}%`
+      $('pScore').textContent = run.score.toLocaleString('en-US')
+      $('pHp').style.width = `${run.hp}%`; $('pHpN').textContent = run.hp
+      $('pCombo').textContent = run.combo > 1 ? `x${run.combo} STREAK` : ''
+      const targets = enemies.filter((e) => (e.state === 'out' || e.state === 'peek') && e.visibleAt !== undefined && headInSight(e)).map((e) => {
+        const v = new THREE.Vector3(); e.hit[1].getWorldPosition(v); v.project(camera)
+        return [v.x, v.y]
+      }).sort((a, b) => Math.hypot(a[0] - botState.aim[0], a[1] - botState.aim[1]) - Math.hypot(b[0] - botState.aim[0], b[1] - botState.aim[1]))
+      const res = demoStep(botState, targets, now, dt)
+      botState = res.state
+      const [ax, ay] = botState.aim
+      mouse.set(ax, ay)
+      const cx = ((ax + 1) / 2) * innerWidth, cy = ((1 - ay) / 2) * innerHeight
+      cross.style.transform = `translate(${cx}px, ${cy}px)`
+      if (res.fire) shoot()
+    }
     for (const e of enemies) {
       const u = e.agent.userData; u.mixer.update(dt); u.flash.intensity *= 0.8
       const age = now - e.at
@@ -225,12 +299,12 @@ export async function startPeek(robotBase64) {
         if (f >= 1) { e.state = 'out'; e.at = now; animate(e.agent, 'Aim') }
       } else if (e.state === 'out' && e.visibleAt === undefined) {
         if (headInSight(e)) { e.visibleAt = now; e.at = now } else if (age > e.hold) { e.state = 'back'; e.at = now }   // never came into view: retreat without firing
-      } else if (e.state === 'out' && e.visibleAt !== undefined && age > e.hold && phase === 'play' && !run.down) {
+      } else if (e.state === 'out' && e.visibleAt !== undefined && age > e.hold && (phase === 'play' || phase === 'demo') && !run.down) {
         // the enemy fires: a bullet flies at the player and lands a moment later
         u.flash.intensity = 40; sfx.shot()
         const from = e.agent.localToWorld(new THREE.Vector3(0.1, AGENT_HEIGHT * 1.65 * 0.62, 0.9))
         const to = camera.position.clone().add(new THREE.Vector3((Math.random() - 0.5) * 0.4, -0.15, 0))
-        bullet(from, to, 0xff4655, ENEMY_BULLET_S, () => { if (phase === 'play' && run && !run.down) hurt(performance.now()) })
+        bullet(from, to, 0xff4655, ENEMY_BULLET_S, () => { if ((phase === 'play' || phase === 'demo') && run && !run.down) hurt(performance.now()) })
         e.state = 'back'; e.at = now
       } else if (e.state === 'back') {
         const f = Math.min(1, age / (e.slide * 2)); e.agent.position.x = lerp(e.out, e.from, f); if (f >= 1) { e.state = 'gone'; scene.remove(e.agent) }
@@ -244,7 +318,7 @@ export async function startPeek(robotBase64) {
     })
     recoil *= Math.pow(0.002, dt)
     gun.position.set(0.46, -0.42 - recoil * 0.03, -1.05 + recoil * 0.09); gun.rotation.set(recoil * 0.18, 0.06, 0)
-    gun.visible = phase === 'play' || phase === 'count'
+    gun.visible = phase === 'play' || phase === 'count' || phase === 'demo'
     if (phase === 'attract' || phase === 'end') { const a = now / 6000; camera.position.set(Math.sin(a) * 1.5, 1.7, 4); camera.lookAt(0, 1.4, -20) }
     else { camera.position.set(0, 1.6, 4); camera.lookAt(0, 1.3, -20) }
     if (phase === 'end' && now - phaseAt > END_MS) save()
@@ -253,6 +327,7 @@ export async function startPeek(robotBase64) {
   }
 
   // screen positions of enemies that can be shot, for automated play tests
+  window.__peekPhase = () => phase
   window.__peekTargets = () => enemies.filter((e) => (e.state === 'out' || e.state === 'peek') && e.visibleAt !== undefined && headInSight(e)).map((e) => {
     const v = new THREE.Vector3(); e.hit[1].getWorldPosition(v); v.project(camera)
     return [((v.x + 1) / 2) * innerWidth, ((1 - v.y) / 2) * innerHeight]

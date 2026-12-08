@@ -218,12 +218,13 @@
   .hurt { position: fixed; inset: 0; pointer-events: none; opacity: 0; background: radial-gradient(ellipse at center, transparent 40%, rgba(230,57,70,.65)); }
   .hurt.show { animation: hurt .45s ease-out; } @keyframes hurt { 0% { opacity: 1 } 100% { opacity: 0 } }
   .armed { position: fixed; top: 24px; right: 32px; font: 800 24px 'Rubik'; color: #fff; background: var(--enemy); padding: 4px 18px; border-radius: 999px; }
+  .pdemo { position: fixed; bottom: 44px; left: 50%; transform: translateX(-50%); background: var(--panel); padding: 14px 40px; font: 800 32px 'Rubik'; letter-spacing: 0; white-space: nowrap; border-radius: 18px; color: #fff; z-index: 40; }
   .pend { position: fixed; inset: 0; display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 60px; padding: 0 120px; background: rgba(0,100,150,.92); }
   .pend .s { font: 900 220px/0.9 'Rubik'; color: var(--gold); }
   .pend .stats { display: flex; gap: 40px; margin-top: 10px; } .pend .stats b { display: block; font: 900 64px 'Rubik'; } .pend .stats span { font: 700 18px 'Rubik'; letter-spacing: .16em; color: var(--dim); }
   .pend .rank { font: 900 44px 'Rubik'; margin-top: 20px; } .pend .pro { font: 900 40px 'Rubik'; margin-top: 8px; color: #fff; } .pend .pro b { color: var(--gold); }
   .pend .ini { font: 800 32px 'Rubik'; margin-top: 30px; } .pend .ini span { font-size: 80px; letter-spacing: .2em; margin-left: 20px; }
-  .phud, .combo, .count, .pop, .pend, .armed, .pdown { zoom: var(--z, 1); }
+  .phud, .combo, .count, .pop, .pend, .armed, .pdown, .pdemo { zoom: var(--z, 1); }
 </style>
 </head>
 <body>
@@ -254,6 +255,7 @@
 <div class="pop" id="pop"></div>
 <div class="hurt" id="hurt"></div>
 <div class="armed hidden" id="armed">NEXT GAME IS THE PRO RUN</div>
+<div class="pdemo hidden slab cut" id="pDemo">DEMO · CLICK OR PRESS ANY KEY TO PLAY</div>
 <div class="pend hidden" id="pEnd">
   <div><div class="t" style="font:800 40px 'Rubik';color:#fff" id="eTitle">YOUR SCORE</div><div class="s" id="eScore"></div>
     <div class="stats" id="eStats"></div><div class="rank" id="eRank"></div><div class="pro" id="ePro"></div>

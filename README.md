@@ -24,6 +24,7 @@ rounds; the booth launcher there opens both.
   enemies far away swing out slower and hold longer than close ones.
 - **After a run:** score, average reaction in milliseconds, accuracy, headshots, your rank today, how
   you did against the pro, three initials, and a QR code with a phone card.
+- **Attract demo.** Left idle on the menu, a bot plays a short run by itself so people walking past the booth see the game in action.
 
 ## Controls
 
