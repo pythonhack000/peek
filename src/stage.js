@@ -44,45 +44,6 @@ export function makeStage(host) {
   return { THREE, renderer, scene, camera, key, render }
 }
 
-const floorTexture = (() => {
-  const c = document.createElement('canvas'); c.width = c.height = 256; const g = c.getContext('2d')
-  g.fillStyle = '#f2f6f9'; g.fillRect(0, 0, 256, 256)
-  g.fillStyle = '#e3ecf2'; g.fillRect(0, 0, 128, 128); g.fillRect(128, 128, 128, 128)
-  g.strokeStyle = '#cfdde7'; g.lineWidth = 6; g.strokeRect(3, 3, 250, 250)
-  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.magFilter = THREE.NearestFilter; return t
-})()
-
-// Floor tiles on every walkable cell, walls on every edge that faces the void, a neon band and cap on each wall.
-export function buildArena(stage, grid) {
-  const group = new THREE.Group(), m = new THREE.Matrix4(), cells = grid.cells
-  const floor = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 0.1, 1), new THREE.MeshStandardMaterial({ map: floorTexture, roughness: 0.85, metalness: 0.0 }), cells.length)
-  floor.receiveShadow = true
-  cells.forEach(([x, y], i) => { m.makeTranslation(x, -0.05, -y); floor.setMatrixAt(i, m) })
-  group.add(floor)
-  const walls = []
-  for (const [x, y] of cells) for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) if (!grid.has(x + dx, y + dy)) walls.push([x + dx * 0.5, y + dy * 0.5, dx !== 0])
-  const H = 1.6
-  const wall = new THREE.InstancedMesh(new THREE.BoxGeometry(1, H, 1), new THREE.MeshStandardMaterial({ color: COL.wall, roughness: 0.8, metalness: 0.0 }), walls.length)
-  const band = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 0.2, 1), new THREE.MeshStandardMaterial({ color: COL.band, roughness: 0.6 }), walls.length)
-  const cap = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 0.04, 1), new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.6 }), walls.length)
-  wall.castShadow = true; wall.receiveShadow = true
-  const s = new THREE.Vector3(), q = new THREE.Quaternion(), p = new THREE.Vector3()
-  walls.forEach(([x, y, v], i) => {
-    s.set(v ? 0.22 : 1.02, 1, v ? 1.02 : 0.22); p.set(x, H / 2, -y); m.compose(p, q, s); wall.setMatrixAt(i, m)
-    s.set(v ? 0.24 : 1.02, 1, v ? 1.02 : 0.24); p.set(x, H - 0.1, -y); m.compose(p, q, s); band.setMatrixAt(i, m)
-    p.set(x, H + 0.02, -y); m.compose(p, q, s); cap.setMatrixAt(i, m)
-  })
-  group.add(wall, band, cap)
-  const xs = cells.map((c) => c[0]), ys = cells.map((c) => c[1])
-  const n = 900, pts = new Float32Array(n * 3)
-  for (let i = 0; i < n; i++) { const c = cells[(Math.random() * cells.length) | 0]; pts.set([c[0] + Math.random() - 0.5, Math.random() * 3.5, -c[1] + Math.random() - 0.5], i * 3) }
-  const dust = new THREE.BufferGeometry(); dust.setAttribute('position', new THREE.BufferAttribute(pts, 3))
-  dust.dispose()
-  group.userData.bounds = { x0: Math.min(...xs), x1: Math.max(...xs), y0: Math.min(...ys), y1: Math.max(...ys) }
-  stage.scene.add(group)
-  return group
-}
-
 let robot = null
 export function loadRobot(base64) {
   const bytes = Uint8Array.from(atob(base64.trim()), (c) => c.charCodeAt(0))

@@ -34,7 +34,7 @@ function applyMood() {
 }
 
 export function unlock() {
-  if (ac) { if (ac.state === 'suspended') ac.resume(); return }
+  if (ac) { if (ac.state === 'suspended') ac.resume().catch((err) => console.error('AudioContext resume failed', err)); return }
   ac = new AudioContext()
   master = ac.createDynamicsCompressor(); master.connect(ac.destination)
   musicBus = ac.createGain(); musicBus.gain.value = 0.5; musicBus.connect(master)
@@ -66,8 +66,7 @@ function hit(at, dur, freq, gain, bus, q = 1, type = 'bandpass') {
 // The track: a minor arpeggio over A F C G, a pulsing bass, kick and hats. "tense" thins it to a heartbeat.
 function schedule() {
   while (nextAt < ac.currentTime + 0.12) {
-    const bar = Math.floor(step / 16) % PROGRESSION.length, s = step % 16, root = PROGRESSION[bar]
-    const chord = bar === 0 ? MINOR : MAJOR
+    const s = step % 16
     if (mood === 'tense' && (s === 0 || s === 3)) voice('sine', 52, nextAt, 0.25, s === 0 ? 0.9 : 0.5, musicBus, { slide: 38 })
     nextAt += STEP; step++
   }
@@ -77,12 +76,8 @@ export function setMood(m) { mood = m; applyMood() }
 export const sfx = {
   shot: () => ac && hit(ac.currentTime, 0.09, 2300, 0.55, sfxBus, 0.7),
   kill: () => { if (!ac) return; hit(ac.currentTime, 0.35, 260, 1.2, sfxBus, 0.5); voice('sine', 120, ac.currentTime, 0.4, 0.7, sfxBus, { slide: 40 }) },
-  stop: () => { if (!ac) return; const t = ac.currentTime; voice('sawtooth', 70, t, 1.6, 0.6, sfxBus, { slide: 30, cutoff: 400 }); hit(t, 1.2, 120, 1.6, sfxBus, 0.4, 'lowpass'); voice('square', 1760, t, 0.08, 0.1, sfxBus) },
   whoosh: () => ac && hit(ac.currentTime, 0.6, 700, 0.5, sfxBus, 0.3),
   vote: (left) => ac && voice('square', left ? 880 : 587, ac.currentTime, 0.05, 0.08, sfxBus),
   tick: () => ac && voice('square', 1320, ac.currentTime, 0.06, 0.18, sfxBus),
-  lock: () => ac && [660, 990].forEach((f, i) => voice('square', f, ac.currentTime + i * 0.07, 0.12, 0.14, sfxBus)),
   win: () => { if (!ac) return; [57, 64, 69, 76, 81].forEach((n, i) => voice('sawtooth', hz(n), ac.currentTime + i * 0.07, 1.2, 0.12, sfxBus, { cutoff: 3200 })) },
-  lose: () => { if (!ac) return; [64, 60, 57, 52].forEach((n, i) => voice('sawtooth', hz(n), ac.currentTime + i * 0.12, 0.9, 0.14, sfxBus, { cutoff: 1500 })) },
-  coins: () => { if (!ac) return; for (let i = 0; i < 6; i++) voice('square', 1200 + i * 180, ac.currentTime + i * 0.05, 0.08, 0.08, sfxBus) },
 }
