@@ -30,12 +30,15 @@ commit. Each task names the exact function, its contract and the tests it must a
 | 2 | `leadersByMode()` in `src/board.js` with tests, and a row of per-mode leaders on the second screen | "per-mode leaders on the second screen" |
 | 3 | `todayPlacement()` in `src/scoring.js` with tests: rank today, the English ordinal, and the share of today's players out-reacted. It fixed a real bug: the old inline code would have printed "21TH" | "rank and percentile helper with correct ordinals" |
 | 4 | Every finding from WebStorm's inspections (below), with tests for the new card encoding | "fix the WebStorm inspection findings" |
+| 5 | An attract demo: after 20 idle seconds on the menu a bot plays a short run by itself. The bot's aim is a pure function, `demoStep()` in `src/demo.js` (a 300 ms reaction delay, a capped flick speed, a fire radius), with unit tests, and the e2e test checks the demo scores and gives way to a key press | "attract demo: a bot plays while the booth is idle" |
 
-All four passed the gate on the first try. Claude Code then reviewed the diffs and played the build in
+All five passed the gate on the first try. Claude Code then reviewed the diffs and played the build in
 Chromium end to end before pushing. Review caught one thing in task 4: Junie followed a false positive.
 WebStorm reads `Number.toLocaleString('en-US')` as a call with too many arguments, and dropping the
 locale would print scores with the separators of whatever machine runs the booth. That line was put
-back by hand.
+back by hand. In task 5 review found that the demo ended on any `mousemove`, and Chrome sends one
+without movement when the page under a still cursor changes: the demo would have quit the moment the
+menu hid. It now ends only when the mouse really moves.
 
 ## WebStorm finds, Junie fixes
 
