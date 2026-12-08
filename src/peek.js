@@ -21,7 +21,7 @@ const ONETAP_HOLD = 1.35                            // one tap gives a little lo
 const DAMAGE_MIN = 18, DAMAGE_MAX = 34
 const DEATH_PENALTY = 300, RESPAWN_MS = 2000
 const PLAYER_BULLET_S = 0.06, ENEMY_BULLET_S = 0.16
-const DEMO_MS = 20000
+const DEMO_MS = 20000, DEMO_MOUSE_SLOP_PX = 6
 const IDLE_DEMO_MS = (() => { const p = new URLSearchParams(location.search).get('demo'); return p !== null ? Number(p) : 20000 })()
 const CARD_URL = 'https://pythonhack000.github.io/peek/'
 const DAY_KEY = () => { const d = new Date(); return `peek.day.${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}` }
@@ -69,7 +69,13 @@ export async function startPeek(robotBase64) {
   })
   $('go').addEventListener('click', (e) => { lastInputAt = performance.now(); e.stopPropagation(); unlock(); if (phase === 'attract') { phase = 'wiping'; cloudWipe(countdown) } })
 
+  // Chrome sends a mousemove without any movement when the page under a still cursor changes,
+  // so the demo ends only when the mouse has really moved
+  let lastMouseX = null, lastMouseY = null
   addEventListener('mousemove', (e) => {
+    const moved = lastMouseX !== null && Math.hypot(e.clientX - lastMouseX, e.clientY - lastMouseY) > DEMO_MOUSE_SLOP_PX
+    lastMouseX = e.clientX; lastMouseY = e.clientY
+    if (!moved) return
     lastInputAt = performance.now()
     if (phase === 'demo') { endDemo(); return }
     cross.style.transform = `translate(${e.clientX}px, ${e.clientY}px)`

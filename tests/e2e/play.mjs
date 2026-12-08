@@ -39,7 +39,7 @@ async function play(mapKey, modeKey, style, label) {
     }
     await page.waitForTimeout(80 + Math.random() * 150)
   }
-  if (!(await visible('pEnd'))) throw new Error(`${label}: the run never ended`)
+  if (!(await visible('pEnd'))) throw new Error(`${label}: the run never ended (phase ${await page.evaluate(() => window.__peekPhase())}, time ${await text('pTime')}, down ${await visible('pDown')})`)
   await snap(page, `${label}_end`)
   log.push(`${label}: ${await text('eScore')} | ${(await page.evaluate(() => document.getElementById('eStats').innerText)).replace(/\n/g, ' ')} | died=${died} headOnly=${headOnly}`)
   for (const k of 'BOT') await page.keyboard.press(k)
