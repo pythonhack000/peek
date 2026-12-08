@@ -51,8 +51,9 @@ npm run test:e2e       # plays every map and mode in Chromium and checks walls s
 
 ## How it was built
 
-Claude Code wrote the game; Junie (JetBrains' coding agent) added the reaction breakdown and the per-mode
-leaders through `tools/run-task.sh`, which gates every Junie task on the tests and the build. Details:
+Claude Code wrote the game. Junie (JetBrains' coding agent) added the reaction breakdown, the per-mode
+leaders and the rank helper, and fixed what WebStorm's code inspections found, each through
+`tools/run-task.sh`, which gates every Junie task on the tests and the build. Details:
 [AI_SHOWCASE.md](AI_SHOWCASE.md).
 
 ## Credits and licence

@@ -28,6 +28,22 @@ commit. Each task names the exact function, its contract and the tests it must a
 |---|---|---|
 | 1 | `reactionStats()` in `src/scoring.js` (average, best, spread) with tests, and BEST and SPREAD on the end screen | "reaction breakdown on the end screen" |
 | 2 | `leadersByMode()` in `src/board.js` with tests, and a row of per-mode leaders on the second screen | "per-mode leaders on the second screen" |
+| 3 | `todayPlacement()` in `src/scoring.js` with tests: rank today, the English ordinal, and the share of today's players out-reacted. It fixed a real bug: the old inline code would have printed "21TH" | "rank and percentile helper with correct ordinals" |
+| 4 | Every finding from WebStorm's inspections (below), with tests for the new card encoding | "fix the WebStorm inspection findings" |
 
-Both passed the gate on the first try. Claude Code then reviewed the diffs and played the build in
-Chromium end to end before pushing.
+All four passed the gate on the first try. Claude Code then reviewed the diffs and played the build in
+Chromium end to end before pushing. Review caught one thing in task 4: Junie followed a false positive.
+WebStorm reads `Number.toLocaleString('en-US')` as a call with too many arguments, and dropping the
+locale would print scores with the separators of whatever machine runs the booth. That line was put
+back by hand.
+
+## WebStorm finds, Junie fixes
+
+WebStorm's code inspections run headless over the project
+(`inspect.sh . .idea/inspectionProfiles/Project_Default.xml out -format json`, profile committed in
+`.idea`). Real problems became one Junie task with the exact file, line and expected fix; false
+positives (three.js example imports it cannot resolve, CSS classes added from JavaScript) were left
+alone. It found an invalid `transform` value in a keyframe, a property set twice, an unhandled promise
+when the audio context resumes, deprecated `escape`/`unescape` in the phone card encoding (rewritten
+with `TextEncoder` and tested against the old output so printed QR codes keep working), a whole unused
+arena builder, unused sounds and a duplicate `.gitignore` line.
